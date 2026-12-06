@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auto-Resume Downloads</title>
+    <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+    <div class="popup-container">
+        <!-- Header -->
+        <header class="popup-header">
+            <div class="title-section">
+                <h1 class="popup-title">
+                    <span class="icon">🔄</span>
+                    Auto-Resume Downloads
+                </h1>
+                <div class="status-indicator" id="statusIndicator">
+                    <span class="status-dot" id="statusDot"></span>
+                    <span class="status-text" id="statusText">Loading...</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Settings -->
+        <main class="popup-content">
+            <!-- Master Toggle -->
+            <section class="setting-section">
+                <div class="toggle-container">
+                    <label class="toggle-label" for="enableToggle">
+                        <span class="toggle-text">Enable Auto-Resume</span>
+                        <div class="toggle-switch">
+                            <input type="checkbox" id="enableToggle" class="toggle-input">
+                            <span class="toggle-slider"></span>
+                        </div>
+                    </label>
+                </div>
+            </section>
+
+            <!-- Retry Settings -->
+            <section class="setting-section" id="retrySettings">
+                <!-- Max Retries -->
+                <div class="setting-group">
+                    <label class="setting-label">
+                        Max Retries: <span id="retryCountDisplay">10</span> (1-50)
+                    </label>
+                    <div class="slider-container">
+                        <input type="range" 
+                               id="retryCountSlider" 
+                               class="slider" 
+                               min="1" 
+                               max="50" 
+                               value="10">
+                        <div class="slider-track">
+                            <div class="slider-progress" id="sliderProgress"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Infinite Retries Checkbox -->
+                <div class="setting-group">
+                    <label class="checkbox-label" for="infiniteRetriesToggle">
+                        <input type="checkbox" id="infiniteRetriesToggle" class="checkbox-input">
+                        <span class="checkbox-custom"></span>
+                        <span class="checkbox-text">Infinite Retries</span>
+                    </label>
+                </div>
+
+                <!-- Retry Strategy -->
+                <div class="setting-group">
+                    <label class="setting-label" for="retryStrategy">Retry Strategy:</label>
+                    <div class="dropdown-container">
+                        <select id="retryStrategy" class="dropdown">
+                            <option value="aggressive">Aggressive (200ms intervals)</option>
+                            <option value="progressive">Progressive (1s → 5s → 15s)</option>
+                            <option value="custom">Custom delay</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Custom Delay (shown when custom strategy selected) -->
+                <div class="setting-group" id="customDelayGroup" style="display: none;">
+                    <label class="setting-label" for="customDelay">
+                        Custom Delay: <span id="customDelayDisplay">1000</span>ms
+                    </label>
+                    <div class="slider-container">
+                        <input type="range" 
+                               id="customDelaySlider" 
+                               class="slider" 
+                               min="100" 
+                               max="10000" 
+                               step="100" 
+                               value="1000">
+                    </div>
+                    <div class="input-range-labels">
+                        <span>100ms</span>
+                        <span>10s</span>
+                    </div>
+                </div>
+
+                <!-- Notifications -->
+                <div class="setting-group">
+                    <label class="checkbox-label" for="showNotifications">
+                        <input type="checkbox" id="showNotifications" class="checkbox-input">
+                        <span class="checkbox-custom"></span>
+                        <span class="checkbox-text">Show notifications</span>
+                    </label>
+                </div>
+            </section>
+
+            <!-- Recent Downloads -->
+            <section class="setting-section">
+                <div class="section-header">
+                    <h3 class="section-title">Recent Downloads</h3>
+                    <button id="refreshButton" class="refresh-button" title="Refresh">
+                        <span class="refresh-icon">↻</span>
+                    </button>
+                </div>
+                <div class="downloads-list" id="downloadsList">
+                    <div class="loading-message" id="downloadsLoading">
+                        Loading downloads...
+                    </div>
+                </div>
+            </section>
+
+            <!-- Statistics (collapsible) -->
+            <section class="setting-section">
+                <button class="section-toggle" id="statsToggle">
+                    <span class="section-title">Statistics</span>
+                    <span class="toggle-arrow">▼</span>
+                </button>
+                <div class="stats-content" id="statsContent" style="display: none;">
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <span class="stat-label">Total Resumes:</span>
+                            <span class="stat-value" id="totalResumes">0</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">Success Rate:</span>
+                            <span class="stat-value" id="successRate">0%</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">Avg Retries:</span>
+                            <span class="stat-value" id="avgRetries">0</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">Active Retries:</span>
+                            <span class="stat-value" id="activeRetries">0</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="popup-footer">
+            <div class="footer-buttons">
+                <button id="helpButton" class="footer-button" title="Help">
+                    <span>?</span>
+                </button>
+                <button id="settingsButton" class="footer-button" title="Advanced Settings">
+                    <span>⚙</span>
+                </button>
+            </div>
+            <div class="version-info">
+                v<span id="versionNumber">1.0.0</span>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-spinner"></div>
+        <div class="loading-text">Updating settings...</div>
+    </div>
+
+    <!-- Error Toast -->
+    <div class="error-toast" id="errorToast">
+        <span class="error-message" id="errorMessage"></span>
+        <button class="error-close" id="errorClose">×</button>
+    </div>
+
+    <!-- Utility scripts (constants.js, helpers.js) were not found and references are removed. -->
+    <!-- Their functionality will be integrated into popup.js or handled differently. -->
+    
+    <!-- Load popup script (traditional JavaScript, not module) -->
+    <script src="popup.js"></script>
+</body>
+</html>

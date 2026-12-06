@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Firefox Extension Fixes Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ccc; border-radius: 5px; }
+        .error { color: red; }
+        .success { color: green; }
+        .warning { color: orange; }
+        .info { color: blue; }
+        #log { background: #f5f5f5; padding: 10px; max-height: 400px; overflow-y: auto; font-family: monospace; }
+        .test-result { margin: 10px 0; padding: 8px; border-radius: 3px; }
+        .test-result.pass { background-color: #d4edda; border: 1px solid #c3e6cb; }
+        .test-result.fail { background-color: #f8d7da; border: 1px solid #f5c6cb; }
+        .test-result.pending { background-color: #fff3cd; border: 1px solid #ffeaa7; }
+        button { margin: 5px; padding: 8px 16px; }
+    </style>
+</head>
+<body>
+    <h1>Firefox Extension Debug & Fix Verification</h1>
+    
+    <div class="test-section">
+        <h3>Quick Tests</h3>
+        <button onclick="runAllTests()">Run All Tests</button>
+        <button onclick="testCommunication()">Test Communication</button>
+        <button onclick="testSettings()">Test Settings Save/Load</button>
+        <button onclick="clearLog()">Clear Log</button>
+    </div>
+    
+    <div class="test-section">
+        <h3>Test Results</h3>
+        <div id="results"></div>
+    </div>
+    
+    <div class="test-section">
+        <h3>Debug Log</h3>
+        <div id="log"></div>
+    </div>
+
+    <script>
+        const results = document.getElementById('results');
+        const log = document.getElementById('log');
+        
+        function addResult(test, status, message, details = '') {
+            const div = document.createElement('div');
+            div.className = `test-result ${status}`;
+            div.innerHTML = `
+                <strong>${test}:</strong> ${message}
+                ${details ? `<br><small>${details}</small>` : ''}
+            `;
+            results.appendChild(div);
+        }
+        
+        function addLog(message, type = 'info') {
+            const div = document.createElement('div');
+            div.className = type;
+            div.textContent = `${new Date().toISOString()}: ${message}`;
+            log.appendChild(div);
+            log.scrollTop = log.scrollHeight;
+        }
+
+        function clearLog() {
+            log.innerHTML = '';
+            results.innerHTML = '';
+            addLog('Log cleared');
+        }
+
+        async function runAllTests() {
+            clearLog();
+            addLog('Starting comprehensive test suite...');
+            
+            await testExtensionDetection();
+            await testManifestInfo();
+            await testCommunication();
+            await testSettings();
+            await testStorageOperations();
+            
+            addLog('All tests completed!');
+        }
+
+        async function testExtensionDetection() {
+            addLog('Testing extension detection...');
+            
+            if (typeof chrome !== 'undefined' && chrome.runtime) {
+                addResult('Extension Detection', 'pass', 'Chrome extension API is available');
+                addLog('✓ Chrome extension API detected');
+                
+                try {
+                    const manifest = chrome.runtime.getManifest();
+                    addLog(`✓ Extension: ${manifest.name} v${manifest.version}`);
+                    addLog(`✓ Manifest version: ${manifest.manifest_version}`);
+                } catch (error) {
+                    addResult('Manifest Access', 'fail', 'Cannot access manifest', error.message);
+                    addLog(`✗ Manifest error: ${error.message}`, 'error');
+                }
+            } else {
+                addResult('Extension Detection', 'fail', 'Chrome extension API not available');
+                addLog('✗ No chrome extension API found', 'error');
+            }
+        }
+
+        async function testManifestInfo() {
+            addLog('Testing manifest configuration...');
+            
+            try {
+                const manifest = chrome.runtime.getManifest();
+                
+                if (manifest.background) {
+                    if (manifest.background.scripts) {
+                        addResult('Background Script Config', 'pass', 
+                            `Background scripts: ${manifest.background.scripts.join(', ')}`);
+                        addLog(`✓ Background scripts: ${manifest.background.scripts.join(', ')}`);
+                    } else if (manifest.background.service_worker) {
+                        addLog(`Service worker: ${manifest.background.service_worker}`, 'warning');
+                    }
+                    
+                    addLog(`✓ Persistent: ${manifest.background.persistent}`);
+                } else {
+                    addResult('Background Config', 'fail', 'No background configuration found');
+                    addLog('✗ No background configuration in manifest', 'error');
+                }
+                
+                // Check browser action vs action
+                if (manifest.browser_action) {
+                    addResult('Firefox Compatibility', 'pass', 'Uses browser_action (Firefox MV2 compatible)');
+                    addLog('✓ Using browser_action (Firefox MV2 compatible)');
+                } else if (manifest.action) {
+                    addResult('Firefox Compatibility', 'warning', 
+                        'Uses action (Chrome MV3 style)', 
+                        'Should use browser_action for Firefox MV2');
+                    addLog('⚠ Using action (Chrome MV3 style)', 'warning');
+                }
+                
+            } catch (error) {
+                addResult('Manifest Analysis', 'fail', 'Failed to analyze manifest', error.message);
+                addLog(`✗ Manifest analysis error: ${error.message}`, 'error');
+            }
+        }
+
+        async function testCommunication() {
+            addLog('Testing background script communication...');
+            
+            function sendMessageWithTimeout(message, timeout = 5000) {
+                return new Promise((resolve) => {
+                    const timeoutId = setTimeout(() => {
+                        resolve({ success: false, error: 'Communication timeout' });
+                    }, timeout);
+                    
+                    try {
+                        chrome.runtime.sendMessage(message, (response) => {
+                            clearTimeout(timeoutId);
+                            
+                            if (chrome.runtime.lastError) {
+                                resolve({ success: false, error: chrome.runtime.lastError.message });
+                            } else {
+                                resolve(response || { success: false, error: 'No response received' });
+                            }
+                        });
+                    } catch (error) {
+                        clearTimeout(timeoutId);
+                        resolve({ success: false, error: error.message });
+                    }
+                });
+            }
+
+            // Test basic ping
+            addLog('Sending getSettings message...');
+            const settingsResult = await sendMessageWithTimeout({ type: 'getSettings' });
+            
+            if (settingsResult.success) {
+                addResult('Background Communication', 'pass', 'Successfully communicated with background script');
+                addLog('✓ Background script communication working');
+                addLog(`✓ Received settings: ${JSON.stringify(settingsResult.data)}`);
+            } else {
+                addResult('Background Communication', 'fail', 'Failed to communicate with background script', settingsResult.error);
+                addLog(`✗ Communication failed: ${settingsResult.error}`, 'error');
+                return false;
+            }
+
+            // Test stats retrieval
+            addLog('Testing stats retrieval...');
+            const statsResult = await sendMessageWithTimeout({ type: 'getDownloadStats' });
+            
+            if (statsResult.success) {
+                addResult('Stats Retrieval', 'pass', 'Successfully retrieved download statistics');
+                addLog('✓ Download stats retrieved successfully');
+                addLog(`✓ Stats: ${JSON.stringify(statsResult.data, null, 2)}`);
+            } else {
+                addResult('Stats Retrieval', 'fail', 'Failed to retrieve stats', statsResult.error);
+                addLog(`✗ Stats retrieval failed: ${statsResult.error}`, 'error');
+            }
+
+            return settingsResult.success;
+        }
+
+        async function testSettings() {
+            addLog('Testing settings save/load functionality...');
+
+            function sendMessageWithTimeout(message, timeout = 8000) {
+                return new Promise((resolve) => {
+                    const timeoutId = setTimeout(() => {
+                        resolve({ success: false, error: 'Settings operation timeout' });
+                    }, timeout);
+                    
+                    try {
+                        chrome.runtime.sendMessage(message, (response) => {
+                            clearTimeout(timeoutId);
+                            
+                            if (chrome.runtime.lastError) {
+                                resolve({ success: false, error: chrome.runtime.lastError.message });
+                            } else {
+                                resolve(response || { success: false, error: 'No response received' });
+                            }
+                        });
+                    } catch (error) {
+                        clearTimeout(timeoutId);
+                        resolve({ success: false, error: error.message });
+                    }
+                });
+            }
+
+            // First load current settings
+            addLog('Loading current settings...');
+            const loadResult = await sendMessageWithTimeout({ type: 'getSettings' });
+            
+            if (!loadResult.success) {
+                addResult('Settings Load', 'fail', 'Failed to load current settings', loadResult.error);
+                addLog(`✗ Settings load failed: ${loadResult.error}`, 'error');
+                return false;
+            }
+
+            const originalSettings = loadResult.data;
+            addLog(`✓ Current settings loaded: ${JSON.stringify(originalSettings)}`);
+
+            // Test saving modified settings
+            const testSettings = {
+                ...originalSettings,
+                maxRetries: originalSettings.maxRetries === 10 ? 15 : 10,
+                retryStrategy: originalSettings.retryStrategy === 'aggressive' ? 'progressive' : 'aggressive',
+                showNotifications: !originalSettings.showNotifications
+            };
+
+            addLog('Saving modified settings...');
+            const saveResult = await sendMessageWithTimeout({
+                type: 'saveSettings',
+                settings: testSettings
+            });
+
+            if (!saveResult.success) {
+                addResult('Settings Save', 'fail', 'Failed to save settings', saveResult.error);
+                addLog(`✗ Settings save failed: ${saveResult.error}`, 'error');
+                return false;
+            }
+
+            addLog('✓ Settings saved successfully');
+
+            // Verify settings were saved correctly
+            addLog('Verifying saved settings...');
+            const verifyResult = await sendMessageWithTimeout({ type: 'getSettings' });
+
+            if (!verifyResult.success) {
+                addResult('Settings Verification', 'fail', 'Failed to verify saved settings', verifyResult.error);
+                addLog(`✗ Settings verification failed: ${verifyResult.error}`, 'error');
+                return false;
+            }
+
+            const savedSettings = verifyResult.data;
+            
+            // Check if settings match what we saved
+            const settingsMatch = (
+                savedSettings.maxRetries === testSettings.maxRetries &&
+                savedSettings.retryStrategy === testSettings.retryStrategy &&
+                savedSettings.showNotifications === testSettings.showNotifications
+            );
+
+            if (settingsMatch) {
+                addResult('Settings Save/Load', 'pass', 'Settings saved and verified successfully');
+                addLog('✓ Settings save/load working correctly');
+                addLog(`✓ Verified settings: ${JSON.stringify(savedSettings)}`);
+            } else {
+                addResult('Settings Save/Load', 'fail', 'Settings verification failed', 
+                    `Expected: ${JSON.stringify(testSettings)}, Got: ${JSON.stringify(savedSettings)}`);
+                addLog(`✗ Settings mismatch!`, 'error');
+                addLog(`Expected: ${JSON.stringify(testSettings)}`, 'error');
+                addLog(`Got: ${JSON.stringify(savedSettings)}`, 'error');
+            }
+
+            // Restore original settings
+            addLog('Restoring original settings...');
+            const restoreResult = await sendMessageWithTimeout({
+                type: 'saveSettings',
+                settings: originalSettings
+            });
+
+            if (restoreResult.success) {
+                addLog('✓ Original settings restored');
+            } else {
+                addLog(`⚠ Failed to restore original settings: ${restoreResult.error}`, 'warning');
+            }
+
+            return settingsMatch;
+        }
+
+        async function testStorageOperations() {
+            addLog('Testing storage operations...');
+
+            function sendMessageWithTimeout(message, timeout = 5000) {
+                return new Promise((resolve) => {
+                    const timeoutId = setTimeout(() => {
+                        resolve({ success: false, error: 'Storage operation timeout' });
+                    }, timeout);
+                    
+                    try {
+                        chrome.runtime.sendMessage(message, (response) => {
+                            clearTimeout(timeoutId);
+                            
+                            if (chrome.runtime.lastError) {
+                                resolve({ success: false, error: chrome.runtime.lastError.message });
+                            } else {
+                                resolve(response || { success: false, error: 'No response received' });
+                            }
+                        });
+                    } catch (error) {
+                        clearTimeout(timeoutId);
+                        resolve({ success: false, error: error.message });
+                    }
+                });
+            }
+
+            // Test storage usage
+            const storageResult = await sendMessageWithTimeout({ type: 'getStorageUsage' });
+            
+            if (storageResult.success) {
+                addResult('Storage Usage', 'pass', 'Storage usage retrieved successfully');
+                addLog(`✓ Storage usage: ${JSON.stringify(storageResult.data)}`);
+            } else {
+                addResult('Storage Usage', 'fail', 'Failed to get storage usage', storageResult.error);
+                addLog(`✗ Storage usage failed: ${storageResult.error}`, 'error');
+            }
+
+            // Test recent downloads
+            const downloadsResult = await sendMessageWithTimeout({ 
+                type: 'getRecentDownloads',
+                limit: 5
+            });
+            
+            if (downloadsResult.success) {
+                addResult('Recent Downloads', 'pass', 'Recent downloads retrieved successfully');
+                addLog(`✓ Recent downloads: ${downloadsResult.data.length} items`);
+                if (downloadsResult.data.length > 0) {
+                    addLog(`✓ Sample download: ${JSON.stringify(downloadsResult.data[0])}`);
+                }
+            } else {
+                addResult('Recent Downloads', 'fail', 'Failed to get recent downloads', downloadsResult.error);
+                addLog(`✗ Recent downloads failed: ${downloadsResult.error}`, 'error');
+            }
+        }
+
+        // Auto-run basic tests on load
+        window.addEventListener('load', () => {
+            addLog('Page loaded, running basic detection tests...');
+            testExtensionDetection();
+            testManifestInfo();
+        });
+    </script>
+</body>
+</html>

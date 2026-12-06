@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Firefox Extension Debug Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ccc; }
+        .error { color: red; }
+        .success { color: green; }
+        .warning { color: orange; }
+        #log { background: #f5f5f5; padding: 10px; max-height: 400px; overflow-y: auto; }
+    </style>
+</head>
+<body>
+    <h1>Firefox Extension Debug Test</h1>
+    
+    <div class="test-section">
+        <h3>Test Results</h3>
+        <div id="results"></div>
+    </div>
+    
+    <div class="test-section">
+        <h3>Debug Log</h3>
+        <div id="log"></div>
+    </div>
+
+    <script>
+        const results = document.getElementById('results');
+        const log = document.getElementById('log');
+        
+        function addResult(test, status, message) {
+            const div = document.createElement('div');
+            div.className = status;
+            div.innerHTML = `<strong>${test}:</strong> ${message}`;
+            results.appendChild(div);
+        }
+        
+        function addLog(message) {
+            const div = document.createElement('div');
+            div.textContent = `${new Date().toISOString()}: ${message}`;
+            log.appendChild(div);
+            log.scrollTop = log.scrollHeight;
+        }
+
+        // Test 1: Extension availability
+        addLog('Testing extension availability...');
+        if (typeof chrome !== 'undefined' && chrome.runtime) {
+            addResult('Extension API', 'success', 'Chrome extension API is available');
+            addLog('Chrome extension API detected');
+        } else {
+            addResult('Extension API', 'error', 'Chrome extension API not available');
+            addLog('ERROR: No chrome extension API found');
+        }
+
+        // Test 2: Background script communication
+        addLog('Testing background script communication...');
+        
+        function testBackgroundCommunication() {
+            return new Promise((resolve) => {
+                const timeout = setTimeout(() => {
+                    resolve({ success: false, error: 'Communication timeout' });
+                }, 5000);
+                
+                try {
+                    chrome.runtime.sendMessage({ type: 'getSettings' }, (response) => {
+                        clearTimeout(timeout);
+                        
+                        if (chrome.runtime.lastError) {
+                            resolve({ success: false, error: chrome.runtime.lastError.message });
+                        } else {
+                            resolve({ success: true, data: response });
+                        }
+                    });
+                } catch (error) {
+                    clearTimeout(timeout);
+                    resolve({ success: false, error: error.message });
+                }
+            });
+        }
+
+        // Test 3: Manifest detection
+        addLog('Testing manifest detection...');
+        try {
+            const manifest = chrome.runtime.getManifest();
+            addResult('Manifest', 'success', `Version ${manifest.version}, Manifest V${manifest.manifest_version}`);
+            addLog(`Manifest loaded: ${manifest.name} v${manifest.version}`);
+            
+            if (manifest.background) {
+                if (manifest.background.scripts) {
+                    addLog(`Background scripts: ${manifest.background.scripts.join(', ')}`);
+                } else if (manifest.background.service_worker) {
+                    addLog(`Service worker: ${manifest.background.service_worker}`);
+                }
+            }
+        } catch (error) {
+            addResult('Manifest', 'error', error.message);
+            addLog(`ERROR: Failed to get manifest: ${error.message}`);
+        }
+
+        // Run communication test
+        testBackgroundCommunication().then(result => {
+            if (result.success) {
+                addResult('Background Communication', 'success', 'Successfully communicated with background script');
+                addLog(`Background response: ${JSON.stringify(result.data)}`);
+            } else {
+                addResult('Background Communication', 'error', result.error);
+                addLog(`ERROR: Background communication failed: ${result.error}`);
+            }
+        });
+
+        // Test 4: ImportScripts detection
+        addLog('Testing importScripts availability...');
+        try {
+            if (typeof importScripts !== 'undefined') {
+                addResult('ImportScripts', 'success', 'importScripts is available');
+                addLog('importScripts function is available');
+            } else {
+                addResult('ImportScripts', 'warning', 'importScripts is not available (expected for content scripts)');
+                addLog('importScripts is not available in this context');
+            }
+        } catch (error) {
+            addResult('ImportScripts', 'error', error.message);
+            addLog(`ERROR: ImportScripts test failed: ${error.message}`);
+        }
+
+        addLog('All tests initiated. Waiting for results...');
+    </script>
+</body>
+</html>

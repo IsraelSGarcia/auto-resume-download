@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Extension Test Page</title>
+</head>
+<body>
+    <h1>Auto-Resume Downloads Extension Test</h1>
+    <p>This page is for testing the Chrome extension.</p>
+    
+    <h2>Instructions:</h2>
+    <ol>
+        <li>Load the extension in Chrome Developer Mode</li>
+        <li>Open the popup by clicking the extension icon</li>
+        <li>Check the browser console for debug messages</li>
+        <li>Try changing settings to test the "updating settings" issue</li>
+    </ol>
+    
+    <h2>Test Downloads:</h2>
+    <p>You can create test downloads by right-clicking these links and selecting "Save link as...":</p>
+    <ul>
+        <li><a href="https://httpbin.org/bytes/10000" download="test-10kb.bin">Download 10KB test file</a></li>
+        <li><a href="https://httpbin.org/delay/5" download="delayed-response.json">Download with 5s delay</a></li>
+    </ul>
+    
+    <h2>Debugging Tips:</h2>
+    <ul>
+        <li>Open Chrome DevTools (F12)</li>
+        <li>Go to Console tab</li>
+        <li>Filter by "DEBUG:" to see our debugging messages</li>
+        <li>Check both popup console and background script console</li>
+    </ul>
+</body>
+</html>

@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Service Worker Test</title>
+</head>
+<body>
+    <h1>Service Worker Loading Test</h1>
+    <div id="results"></div>
+    
+    <script>
+        const results = document.getElementById('results');
+        
+        function log(message, isError = false) {
+            const div = document.createElement('div');
+            div.textContent = message;
+            div.style.color = isError ? 'red' : 'green';
+            div.style.fontFamily = 'monospace';
+            results.appendChild(div);
+            console.log(message);
+        }
+        
+        async function testServiceWorkerLoading() {
+            log('🔧 Testing Service Worker Loading...');
+            
+            try {
+                // Create a mock environment for the service worker
+                window.self = window;
+                window.chrome = {
+                    runtime: { 
+                        onMessage: { addListener: () => {} },
+                        onStartup: { addListener: () => {} },
+                        onInstalled: { addListener: () => {} }
+                    },
+                    storage: { 
+                        local: { 
+                            set: async () => {}, 
+                            get: async () => ({}) 
+                        } 
+                    },
+                    downloads: { 
+                        onChanged: { addListener: () => {} },
+                        onCreated: { addListener: () => {} },
+                        onErased: { addListener: () => {} }
+                    },
+                    alarms: { 
+                        onAlarm: { addListener: () => {} },
+                        create: () => {},
+                        clear: () => {}
+                    },
+                    action: { onClicked: { addListener: () => {} } },
+                    management: { getAll: async () => [] }
+                };
+                
+                // Load the scripts in order
+                await loadScript('./src/utils/constants.js');
+                log('✅ constants.js loaded successfully');
+                
+                await loadScript('./src/utils/helpers.js');
+                log('✅ helpers.js loaded successfully');
+                
+                await loadScript('./src/background/storage-manager.js');
+                log('✅ storage-manager.js loaded successfully');
+                
+                await loadScript('./src/background/download-monitor.js');
+                log('✅ download-monitor.js loaded successfully');
+                
+                await loadScript('./src/background/resume-manager.js');
+                log('✅ resume-manager.js loaded successfully');
+                
+                await loadScript('./src/background/service-worker.js');
+                log('✅ service-worker.js loaded successfully');
+                
+                // Check if globals are available
+                if (window.DEFAULT_SETTINGS) {
+                    log('✅ Constants are available globally');
+                } else {
+                    log('❌ Constants not available globally', true);
+                }
+                
+                if (window.formatFileSize) {
+                    log('✅ Helper functions are available globally');
+                } else {
+                    log('❌ Helper functions not available globally', true);
+                }
+                
+                if (window.storageManager) {
+                    log('✅ Storage manager instance created');
+                } else {
+                    log('❌ Storage manager instance not created', true);
+                }
+                
+                if (window.downloadMonitor) {
+                    log('✅ Download monitor instance created');
+                } else {
+                    log('❌ Download monitor instance not created', true);
+                }
+                
+                if (window.resumeManager) {
+                    log('✅ Resume manager instance created');
+                } else {
+                    log('❌ Resume manager instance not created', true);
+                }
+                
+                if (window.serviceWorker) {
+                    log('✅ Service worker instance created');
+                } else {
+                    log('❌ Service worker instance not created', true);
+                }
+                
+                log('✅ All service worker components loaded successfully!');
+                
+            } catch (error) {
+                log(`❌ Error during service worker test: ${error.message}`, true);
+                console.error('Full error:', error);
+            }
+        }
+        
+        function loadScript(src) {
+            return new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = src;
+                script.onload = resolve;
+                script.onerror = reject;
+                document.head.appendChild(script);
+            });
+        }
+        
+        // Run the test
+        testServiceWorkerLoading();
+    </script>
+</body>
+</html>

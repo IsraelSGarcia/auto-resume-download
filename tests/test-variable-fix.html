@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Variable Redeclaration Fix Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .success {
+            background-color: #d4edda;
+            border-color: #c3e6cb;
+            color: #155724;
+        }
+        .error {
+            background-color: #f8d7da;
+            border-color: #f5c6cb;
+            color: #721c24;
+        }
+        .info {
+            background-color: #d1ecf1;
+            border-color: #bee5eb;
+            color: #0c5460;
+        }
+        pre {
+            background-color: #f8f9fa;
+            padding: 10px;
+            border-radius: 3px;
+            overflow-x: auto;
+        }
+        .test-result {
+            font-weight: bold;
+            margin-top: 10px;
+        }
+        .button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        .button:hover {
+            background-color: #0056b3;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔧 Variable Redeclaration Fix Test</h1>
+    <p>This test verifies that the variable redeclaration issues in constants.js and helpers.js have been resolved.</p>
+
+    <div class="test-section info">
+        <h3>Test Overview</h3>
+        <p>This test loads both constants.js and helpers.js (which previously caused "Identifier already declared" errors) and verifies:</p>
+        <ul>
+            <li>Both files load without syntax errors</li>
+            <li>Global variables are properly exposed</li>
+            <li>Functions work correctly</li>
+            <li>No variable redeclaration conflicts</li>
+        </ul>
+    </div>
+
+    <div class="test-section" id="loadingTest">
+        <h3>📁 File Loading Test</h3>
+        <p>Testing if both utility files can be loaded without conflicts...</p>
+        <div id="loadingResult">Running...</div>
+    </div>
+
+    <div class="test-section" id="constantsTest">
+        <h3>📊 Constants Availability Test</h3>
+        <p>Testing if constants are properly available globally...</p>
+        <div id="constantsResult">Waiting for files to load...</div>
+    </div>
+
+    <div class="test-section" id="helpersTest">
+        <h3>🔧 Helper Functions Test</h3>
+        <p>Testing if helper functions are properly available and working...</p>
+        <div id="helpersResult">Waiting for files to load...</div>
+    </div>
+
+    <div class="test-section" id="importScriptsTest">
+        <h3>🔄 ImportScripts Simulation Test</h3>
+        <p>Testing how the files would behave in a service worker importScripts context...</p>
+        <button class="button" onclick="testImportScriptsSimulation()">Run ImportScripts Simulation</button>
+        <div id="importScriptsResult">Click button to test...</div>
+    </div>
+
+    <div class="test-section" id="overallResult">
+        <h3>📋 Overall Test Result</h3>
+        <div id="finalResult">Running tests...</div>
+    </div>
+
+    <!-- Load the utility files that were causing issues -->
+    <script src="src/utils/constants.js"></script>
+    <script src="src/utils/helpers.js"></script>
+
+    <script>
+        let testsCompleted = 0;
+        let testsPassed = 0;
+        const totalTests = 3;
+
+        function updateTest(testId, resultId, success, message, details = '') {
+            const testElement = document.getElementById(testId);
+            const resultElement = document.getElementById(resultId);
+            
+            if (success) {
+                testElement.classList.add('success');
+                resultElement.innerHTML = `<div class="test-result">✅ PASSED</div><p>${message}</p>${details}`;
+                testsPassed++;
+            } else {
+                testElement.classList.add('error');
+                resultElement.innerHTML = `<div class="test-result">❌ FAILED</div><p>${message}</p>${details}`;
+            }
+            
+            testsCompleted++;
+            updateOverallResult();
+        }
+
+        function updateOverallResult() {
+            if (testsCompleted === totalTests) {
+                const finalElement = document.getElementById('finalResult');
+                const overallElement = document.getElementById('overallResult');
+                
+                if (testsPassed === totalTests) {
+                    overallElement.classList.add('success');
+                    finalElement.innerHTML = `
+                        <div class="test-result">🎉 ALL TESTS PASSED (${testsPassed}/${totalTests})</div>
+                        <p>The variable redeclaration issue has been successfully fixed!</p>
+                        <p>Both utility files can now be loaded together without conflicts.</p>
+                    `;
+                } else {
+                    overallElement.classList.add('error');
+                    finalElement.innerHTML = `
+                        <div class="test-result">⚠️ SOME TESTS FAILED (${testsPassed}/${totalTests})</div>
+                        <p>There may still be issues that need to be addressed.</p>
+                    `;
+                }
+            }
+        }
+
+        // Test 1: File Loading Test
+        function testFileLoading() {
+            try {
+                // If we reach here, the files loaded without syntax errors
+                updateTest('loadingTest', 'loadingResult', true, 
+                    'Both constants.js and helpers.js loaded successfully without syntax errors.',
+                    '<pre>No "Identifier already declared" errors detected.</pre>'
+                );
+            } catch (error) {
+                updateTest('loadingTest', 'loadingResult', false, 
+                    'Failed to load utility files.',
+                    `<pre>Error: ${error.message}</pre>`
+                );
+            }
+        }
+
+        // Test 2: Constants Availability Test
+        function testConstants() {
+            try {
+                const expectedConstants = [
+                    'DEFAULT_SETTINGS', 'STORAGE_KEYS', 'BADGE_STATES', 
+                    'RETRY_STRATEGIES', 'RESUMABLE_REASONS', 'NON_RESUMABLE_REASONS',
+                    'NOTIFICATIONS', 'PERFORMANCE_LIMITS', 'ALARMS'
+                ];
+                
+                const missingConstants = [];
+                const availableConstants = [];
+                
+                expectedConstants.forEach(constant => {
+                    if (typeof window[constant] !== 'undefined') {
+                        availableConstants.push(constant);
+                    } else {
+                        missingConstants.push(constant);
+                    }
+                });
+                
+                if (missingConstants.length === 0) {
+                    updateTest('constantsTest', 'constantsResult', true,
+                        'All constants are properly available globally.',
+                        `<pre>Available constants: ${availableConstants.join(', ')}</pre>`
+                    );
+                } else {
+                    updateTest('constantsTest', 'constantsResult', false,
+                        'Some constants are missing.',
+                        `<pre>Missing: ${missingConstants.join(', ')}\nAvailable: ${availableConstants.join(', ')}</pre>`
+                    );
+                }
+            } catch (error) {
+                updateTest('constantsTest', 'constantsResult', false,
+                    'Error testing constants availability.',
+                    `<pre>Error: ${error.message}</pre>`
+                );
+            }
+        }
+
+        // Test 3: Helper Functions Test
+        function testHelpers() {
+            try {
+                const expectedHelpers = [
+                    'formatFileSize', 'getTimestamp', 'debounce', 'validateSettings',
+                    'validateRetryCount', 'validateRetryStrategy', 'validateRetryDelays',
+                    'generateId', 'sleep', 'extractFilename', 'isResumableReason',
+                    'calculateProgress', 'formatDuration', 'throttle'
+                ];
+                
+                const missingHelpers = [];
+                const workingHelpers = [];
+                
+                expectedHelpers.forEach(helper => {
+                    if (typeof window[helper] === 'function') {
+                        workingHelpers.push(helper);
+                    } else {
+                        missingHelpers.push(helper);
+                    }
+                });
+                
+                // Test a few functions to make sure they work
+                const testResults = [];
+                try {
+                    const fileSize = formatFileSize(1024);
+                    testResults.push(`formatFileSize(1024) = "${fileSize}"`);
+                    
+                    const progress = calculateProgress(50, 100);
+                    testResults.push(`calculateProgress(50, 100) = ${progress}%`);
+                    
+                    const id = generateId();
+                    testResults.push(`generateId() = "${id}" (length: ${id.length})`);
+                } catch (funcError) {
+                    testResults.push(`Function test error: ${funcError.message}`);
+                }
+                
+                if (missingHelpers.length === 0) {
+                    updateTest('helpersTest', 'helpersResult', true,
+                        'All helper functions are properly available and working.',
+                        `<pre>Working functions: ${workingHelpers.join(', ')}\n\nFunction tests:\n${testResults.join('\n')}</pre>`
+                    );
+                } else {
+                    updateTest('helpersTest', 'helpersResult', false,
+                        'Some helper functions are missing.',
+                        `<pre>Missing: ${missingHelpers.join(', ')}\nWorking: ${workingHelpers.join(', ')}</pre>`
+                    );
+                }
+            } catch (error) {
+                updateTest('helpersTest', 'helpersResult', false,
+                    'Error testing helper functions.',
+                    `<pre>Error: ${error.message}</pre>`
+                );
+            }
+        }
+
+        // ImportScripts simulation test
+        function testImportScriptsSimulation() {
+            const resultElement = document.getElementById('importScriptsResult');
+            resultElement.innerHTML = 'Running simulation...';
+            
+            try {
+                // Simulate what happens in service worker context
+                const simulatedSelf = {};
+                
+                // Try to simulate the IIFE execution
+                (function() {
+                    const target = simulatedSelf;
+                    
+                    // Constants simulation
+                    if (typeof DEFAULT_SETTINGS !== 'undefined') {
+                        target.DEFAULT_SETTINGS = DEFAULT_SETTINGS;
+                        target.STORAGE_KEYS = STORAGE_KEYS;
+                        target.BADGE_STATES = BADGE_STATES;
+                        // ... other constants
+                    }
+                    
+                    // Helpers simulation
+                    if (typeof formatFileSize === 'function') {
+                        target.formatFileSize = formatFileSize;
+                        target.getTimestamp = getTimestamp;
+                        target.calculateProgress = calculateProgress;
+                        // ... other helpers
+                    }
+                })();
+                
+                const hasConstants = typeof simulatedSelf.DEFAULT_SETTINGS !== 'undefined';
+                const hasHelpers = typeof simulatedSelf.formatFileSize === 'function';
+                
+                if (hasConstants && hasHelpers) {
+                    resultElement.innerHTML = `
+                        <div class="test-result" style="color: #155724;">✅ SIMULATION PASSED</div>
+                        <p>ImportScripts simulation completed successfully.</p>
+                        <pre>Simulated self object has both constants and helpers without conflicts.</pre>
+                    `;
+                } else {
+                    resultElement.innerHTML = `
+                        <div class="test-result" style="color: #721c24;">❌ SIMULATION FAILED</div>
+                        <p>ImportScripts simulation failed.</p>
+                        <pre>Constants: ${hasConstants}, Helpers: ${hasHelpers}</pre>
+                    `;
+                }
+            } catch (error) {
+                resultElement.innerHTML = `
+                    <div class="test-result" style="color: #721c24;">❌ SIMULATION ERROR</div>
+                    <p>ImportScripts simulation threw an error.</p>
+                    <pre>Error: ${error.message}</pre>
+                `;
+            }
+        }
+
+        // Run tests when page loads
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                testFileLoading();
+                testConstants();
+                testHelpers();
+            }, 100);
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Module Loading</title>
+</head>
+<body>
+    <h1>Testing Chrome Extension Module Loading</h1>
+    <div id="results"></div>
+
+    <!-- Load utility scripts first (same order as popup.html) -->
+    <script src="src/utils/constants.js"></script>
+    <script src="src/utils/helpers.js"></script>
+    
+    <!-- Test script -->
+    <script>
+        function runTests() {
+            const results = document.getElementById('results');
+            const tests = [];
+
+            // Test 1: Check if constants are loaded
+            try {
+                if (typeof DEFAULT_SETTINGS !== 'undefined') {
+                    tests.push('✅ Constants loaded successfully');
+                } else {
+                    tests.push('❌ Constants not loaded');
+                }
+            } catch (e) {
+                tests.push('❌ Constants error: ' + e.message);
+            }
+
+            // Test 2: Check if helper functions are loaded
+            try {
+                if (typeof formatFileSize === 'function') {
+                    tests.push('✅ Helper functions loaded successfully');
+                    
+                    // Test helper function
+                    const result = formatFileSize(1024);
+                    if (result === '1 KB') {
+                        tests.push('✅ formatFileSize function works correctly');
+                    } else {
+                        tests.push('❌ formatFileSize returned: ' + result);
+                    }
+                } else {
+                    tests.push('❌ Helper functions not loaded');
+                }
+            } catch (e) {
+                tests.push('❌ Helper functions error: ' + e.message);
+            }
+
+            // Test 3: Check if calculateProgress function works
+            try {
+                if (typeof calculateProgress === 'function') {
+                    const progress = calculateProgress(512, 1024);
+                    if (progress === 50) {
+                        tests.push('✅ calculateProgress function works correctly');
+                    } else {
+                        tests.push('❌ calculateProgress returned: ' + progress);
+                    }
+                } else {
+                    tests.push('❌ calculateProgress function not available');
+                }
+            } catch (e) {
+                tests.push('❌ calculateProgress error: ' + e.message);
+            }
+
+            // Test 4: Check if formatDuration function works
+            try {
+                if (typeof formatDuration === 'function') {
+                    const duration = formatDuration(65000); // 1 minute 5 seconds
+                    if (duration === '1m 5s') {
+                        tests.push('✅ formatDuration function works correctly');
+                    } else {
+                        tests.push('❌ formatDuration returned: ' + duration);
+                    }
+                } else {
+                    tests.push('❌ formatDuration function not available');
+                }
+            } catch (e) {
+                tests.push('❌ formatDuration error: ' + e.message);
+            }
+
+            // Display results
+            results.innerHTML = '<h2>Test Results:</h2><ul><li>' + tests.join('</li><li>') + '</li></ul>';
+            
+            // Summary
+            const passCount = tests.filter(t => t.startsWith('✅')).length;
+            const totalCount = tests.length;
+            
+            if (passCount === totalCount) {
+                results.innerHTML += '<h3 style="color: green;">All tests passed! ✅</h3>';
+                results.innerHTML += '<p><strong>Result:</strong> ES6 import errors have been successfully resolved. All utility functions are properly loaded using traditional JavaScript.</p>';
+            } else {
+                results.innerHTML += '<h3 style="color: red;">Some tests failed ❌</h3>';
+            }
+        }
+
+        // Run tests when page loads
+        document.addEventListener('DOMContentLoaded', runTests);
+    </script>
+</body>
+</html>

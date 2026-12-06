@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auto-Resume Extension Debug Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        .test-section {
+            background: #f5f5f5;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            border-left: 4px solid #007bff;
+        }
+        .step {
+            background: white;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+            border: 1px solid #ddd;
+        }
+        .step h3 {
+            margin-top: 0;
+            color: #333;
+        }
+        .expected {
+            background: #e8f5e8;
+            padding: 10px;
+            border-radius: 4px;
+            margin-top: 10px;
+        }
+        .warning {
+            background: #fff3cd;
+            padding: 10px;
+            border-radius: 4px;
+            margin-top: 10px;
+            border-left: 4px solid #ffc107;
+        }
+        .code {
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 12px;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+    <h1>🪲 Auto-Resume Extension Debug Test</h1>
+    
+    <div class="warning">
+        <strong>⚠️ Important:</strong> Make sure to open the browser's Developer Console (F12) before testing to see the debug logs.
+    </div>
+
+    <div class="test-section">
+        <h2>🔧 Debug Fixes Applied</h2>
+        <p>The following fixes have been applied to resolve the "updating settings" hang issue:</p>
+        <ul>
+            <li><strong>Enhanced Message Timeout Handling:</strong> Reduced timeout to 8 seconds with proper cleanup</li>
+            <li><strong>Improved Promise Resolution:</strong> Removed problematic Promise.race implementation</li>
+            <li><strong>Safe Response Pattern:</strong> Prevents duplicate responses in service worker</li>
+            <li><strong>UI State Protection:</strong> Ensures loading overlay is always hidden</li>
+            <li><strong>Comprehensive Logging:</strong> Added detailed debug logs with timestamps</li>
+        </ul>
+    </div>
+
+    <div class="test-section">
+        <h2>🧪 Testing Steps</h2>
+        
+        <div class="step">
+            <h3>Step 1: Install/Reload Extension</h3>
+            <p>1. Open Chrome and go to <code>chrome://extensions/</code></p>
+            <p>2. Enable "Developer mode" (toggle in top right)</p>
+            <p>3. Click "Load unpacked" and select your extension folder</p>
+            <p>4. OR if already loaded, click the refresh icon on the extension card</p>
+            <div class="expected">
+                <strong>Expected:</strong> Extension should load without errors
+            </div>
+        </div>
+
+        <div class="step">
+            <h3>Step 2: Open Developer Console</h3>
+            <p>1. Right-click on the extension icon in the toolbar</p>
+            <p>2. Select "Inspect popup" (this opens popup with dev tools)</p>
+            <p>3. OR press F12 in any tab and check Console for background script logs</p>
+            <div class="expected">
+                <strong>Expected:</strong> Should see initialization logs starting with "DEBUG:"
+            </div>
+        </div>
+
+        <div class="step">
+            <h3>Step 3: Test Settings Save</h3>
+            <p>1. Click the extension icon to open the popup</p>
+            <p>2. Change any setting (e.g., toggle the main switch, adjust retry count)</p>
+            <p>3. Watch the console for debug messages</p>
+            <p>4. Verify the "updating settings" message disappears quickly</p>
+            <div class="expected">
+                <strong>Expected:</strong> Settings should save within 1-2 seconds, no hanging
+            </div>
+            <div class="code">
+                Look for these debug messages:
+                - DEBUG: Starting settings save operation
+                - DEBUG: Sending message to background: saveSettings
+                - DEBUG: Received message: saveSettings
+                - DEBUG: Settings saved successfully
+                - DEBUG: Settings save operation completed
+            </div>
+        </div>
+
+        <div class="step">
+            <h3>Step 4: Test Multiple Rapid Changes</h3>
+            <p>1. Quickly change multiple settings in succession</p>
+            <p>2. Move sliders rapidly, toggle switches</p>
+            <p>3. Watch for race condition handling in console</p>
+            <div class="expected">
+                <strong>Expected:</strong> Should see "Settings save already in progress, skipping" messages
+            </div>
+        </div>
+
+        <div class="step">
+            <h3>Step 5: Test Timeout Scenarios</h3>
+            <p>1. If possible, temporarily disable internet or slow down network</p>
+            <p>2. Try to save settings</p>
+            <p>3. Check if timeout handling works properly</p>
+            <div class="expected">
+                <strong>Expected:</strong> Should see timeout messages after 8 seconds, UI should recover
+            </div>
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h2>🔍 Troubleshooting</h2>
+        
+        <h3>If settings still hang:</h3>
+        <ol>
+            <li><strong>Check Chrome Storage Permissions:</strong> Go to <code>chrome://extensions/</code>, click "Details" on your extension, ensure all permissions are granted</li>
+            <li><strong>Clear Extension Storage:</strong> In Developer Tools Console, run: <code>chrome.storage.local.clear()</code></li>
+            <li><strong>Reload Extension:</strong> Click the refresh icon on the extension card</li>
+            <li><strong>Check for Errors:</strong> Look for any red error messages in the console</li>
+        </ol>
+
+        <h3>Common Debug Log Patterns:</h3>
+        <div class="code">
+            ✅ Successful Save:
+            DEBUG: Starting settings save operation
+            DEBUG: Sending message to background: saveSettings
+            DEBUG: Received message: saveSettings at [timestamp]
+            DEBUG: StorageManager.saveSettings called at [timestamp]
+            DEBUG: Settings saved to chrome.storage.local successfully
+            DEBUG: Settings save operation completed at [timestamp]
+
+            ❌ Failed Save:
+            DEBUG: Starting settings save operation
+            DEBUG: Message timeout after 8 seconds for: saveSettings
+            Failed to save settings: Message timeout after 8 seconds
+
+            ⚠️ Race Condition:
+            Settings save already in progress, skipping
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h2>📋 Test Results</h2>
+        <p>After testing, please note:</p>
+        <ul>
+            <li>✅ Settings save without hanging</li>
+            <li>✅ Loading overlay disappears properly</li>
+            <li>✅ Console shows clear debug messages</li>
+            <li>✅ No timeout errors</li>
+            <li>✅ Race conditions are handled</li>
+        </ul>
+    </div>
+
+    <script>
+        // Add some client-side debugging
+        console.log('Debug test page loaded at', new Date().toISOString());
+        
+        // Test if extension is available
+        if (typeof chrome !== 'undefined' && chrome.runtime) {
+            console.log('Chrome extension APIs available');
+            console.log('Extension ID:', chrome.runtime.id);
+        } else {
+            console.warn('Chrome extension APIs not available - test this from the extension popup');
+        }
+    </script>
+</body>
+</html>

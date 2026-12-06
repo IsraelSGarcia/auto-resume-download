@@ -1,0 +1,25 @@
+// Create detailed diagnosis log for the Firefox extension issue
+console.log("=== FIREFOX EXTENSION DEBUGGING DIAGNOSIS ===");
+console.log("1. ✅ CONFIRMED: src/background/background-firefox.js EXISTS");
+console.log("2. ✅ CONFIRMED: manifest-firefox.json references correct file");  
+console.log("3. ✅ CONFIRMED: background-firefox.js has NO syntax errors");
+console.log("4. ❌ CRITICAL BUG: packaging script excludes the required background script!");
+console.log("");
+console.log("MANIFEST REFERENCE:");
+console.log('  "scripts": ["src/background/background-firefox.js"]');
+console.log("");
+console.log("PACKAGING SCRIPT BUG (lines 104-108):");
+console.log("  background_files = [");
+console.log('    "src/background/service-worker-firefox.js",   # ❌ WRONG');
+console.log('    "src/background/resume-manager-firefox.js",   # ❌ WRONG');
+console.log('    "src/background/storage-manager.js",');
+console.log('    "src/background/download-monitor.js"');
+console.log("  ]");
+console.log("");
+console.log("MISSING FROM PACKAGE:");
+console.log('  "src/background/background-firefox.js"         # ❌ NOT INCLUDED!');
+console.log("");
+console.log("RESULT: Firefox can't load background script because file doesn't exist in package");
+console.log("ERROR: Loading failed for moz-extension://*/src/background/background-firefox.js");
+console.log("");
+console.log("SOLUTION: Fix packaging script to include background-firefox.js");

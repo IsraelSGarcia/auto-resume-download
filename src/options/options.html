@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auto-Resume Downloads - Advanced Settings</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f8f9fa;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 8px;
+            padding: 30px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        h1 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+        }
+        
+        .section {
+            margin-bottom: 30px;
+            padding: 20px;
+            border: 1px solid #e9ecef;
+            border-radius: 6px;
+            background: #fafafa;
+        }
+        
+        .section h2 {
+            margin-top: 0;
+            color: #333;
+            font-size: 18px;
+        }
+        
+        .setting-group {
+            margin-bottom: 20px;
+        }
+        
+        .setting-group:last-child {
+            margin-bottom: 0;
+        }
+        
+        label {
+            display: block;
+            font-weight: 500;
+            margin-bottom: 5px;
+            color: #555;
+        }
+        
+        input[type="number"], select, textarea {
+            width: 100%;
+            padding: 8px 12px;
+            border: 2px solid #e9ecef;
+            border-radius: 4px;
+            font-size: 14px;
+            max-width: 300px;
+        }
+        
+        input[type="checkbox"] {
+            margin-right: 8px;
+        }
+        
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .info-box {
+            background: #e7f3ff;
+            border: 1px solid #b3d7ff;
+            border-radius: 4px;
+            padding: 15px;
+            margin-top: 10px;
+            font-size: 13px;
+        }
+        
+        .warning-box {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 4px;
+            padding: 15px;
+            margin-top: 10px;
+            font-size: 13px;
+        }
+        
+        .buttons {
+            text-align: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #e9ecef;
+        }
+        
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            margin: 0 10px;
+        }
+        
+        button:hover {
+            background: #5a6fd8;
+        }
+        
+        button.secondary {
+            background: #6c757d;
+        }
+        
+        button.secondary:hover {
+            background: #5a6268;
+        }
+        
+        button.danger {
+            background: #dc3545;
+        }
+        
+        button.danger:hover {
+            background: #c82333;
+        }
+        
+        .stats-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        
+        .stats-table th,
+        .stats-table td {
+            padding: 8px 12px;
+            text-align: left;
+            border-bottom: 1px solid #e9ecef;
+        }
+        
+        .stats-table th {
+            background: #f8f9fa;
+            font-weight: 600;
+        }
+        
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #4CAF50;
+            color: white;
+            padding: 15px 20px;
+            border-radius: 4px;
+            display: none;
+            z-index: 1000;
+        }
+        
+        .toast.error {
+            background: #f44336;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔄 Auto-Resume Downloads</h1>
+        <p class="subtitle">Advanced Settings & Configuration</p>
+        
+        <!-- Performance Settings -->
+        <div class="section">
+            <h2>Performance Settings</h2>
+            
+            <div class="setting-group">
+                <label for="maxConcurrentResumes">Max Concurrent Resume Operations:</label>
+                <input type="number" id="maxConcurrentResumes" min="1" max="10" value="3">
+                <div class="info-box">
+                    Controls how many downloads can be resumed simultaneously. Higher values may impact performance.
+                </div>
+            </div>
+            
+            <div class="setting-group">
+                <label for="maxDownloadTracking">Max Downloads Tracked:</label>
+                <input type="number" id="maxDownloadTracking" min="10" max="500" value="100">
+                <div class="info-box">
+                    Maximum number of downloads to keep in history. Older downloads are automatically cleaned up.
+                </div>
+            </div>
+            
+            <div class="setting-group">
+                <label for="dataRetentionDays">Data Retention (Days):</label>
+                <input type="number" id="dataRetentionDays" min="1" max="30" value="7">
+                <div class="info-box">
+                    How long to keep download history and statistics before automatic cleanup.
+                </div>
+            </div>
+        </div>
+        
+        <!-- Advanced Retry Settings -->
+        <div class="section">
+            <h2>Advanced Retry Configuration</h2>
+            
+            <div class="setting-group">
+                <label for="aggressiveDelay">Aggressive Mode Base Delay (ms):</label>
+                <input type="number" id="aggressiveDelay" min="50" max="1000" value="200">
+                <div class="warning-box">
+                    <strong>Warning:</strong> Values below 200ms may be too aggressive and could impact browser performance.
+                </div>
+            </div>
+            
+            <div class="setting-group">
+                <label for="progressiveDelays">Progressive Mode Delays (comma-separated ms):</label>
+                <input type="text" id="progressiveDelays" value="1000,5000,15000" placeholder="1000,5000,15000">
+                <div class="info-box">
+                    Comma-separated list of delays for progressive retry strategy.
+                </div>
+            </div>
+
+            <div class="setting-group">
+                <label for="maxRetries">Max Retries:</label>
+                <input type="number" id="maxRetries" min="0" value="5">
+                <div class="checkbox-group" style="margin-top: 5px;">
+                    <input type="checkbox" id="infiniteRetries">
+                    <label for="infiniteRetries" style="font-weight: normal; margin-bottom: 0;">Infinite Retries</label>
+                </div>
+                <div class="info-box">
+                    Set the maximum number of times to retry a download. Check "Infinite Retries" to keep retrying indefinitely.
+                </div>
+            </div>
+            
+            <div class="setting-group">
+                <label for="smartBackoffEnabled">
+                    <input type="checkbox" id="smartBackoffEnabled" checked>
+                    Enable Smart Backoff for Failed Downloads
+                </label>
+                <div class="info-box">
+                    Automatically increases retry delays for downloads that fail repeatedly.
+                </div>
+            </div>
+        </div>
+        
+        <!-- Notification Settings -->
+        <div class="section">
+            <h2>Notification Preferences</h2>
+            
+            <div class="checkbox-group">
+                <input type="checkbox" id="notifyOnSuccess" checked>
+                <label for="notifyOnSuccess">Notify on successful resume</label>
+            </div>
+            
+            <div class="checkbox-group">
+                <input type="checkbox" id="notifyOnFailure" checked>
+                <label for="notifyOnFailure">Notify when max retries reached</label>
+            </div>
+            
+            <div class="checkbox-group">
+                <input type="checkbox" id="notifyOnMultiple">
+                <label for="notifyOnMultiple">Notify for multiple simultaneous resumes</label>
+            </div>
+        </div>
+        
+        <!-- Statistics -->
+        <div class="section">
+            <h2>Usage Statistics</h2>
+            <table class="stats-table">
+                <thead>
+                    <tr>
+                        <th>Metric</th>
+                        <th>Value</th>
+                    </tr>
+                </thead>
+                <tbody id="statsTableBody">
+                    <tr><td colspan="2">Loading statistics...</td></tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Data Management -->
+        <div class="section">
+            <h2>Data Management</h2>
+            
+            <div class="setting-group">
+                <p><strong>Storage Usage:</strong> <span id="storageUsage">Calculating...</span></p>
+                <p><strong>Downloads Tracked:</strong> <span id="downloadsTracked">Loading...</span></p>
+            </div>
+            
+            <div class="setting-group">
+                <button type="button" id="exportSettings" class="secondary">Export Settings</button>
+                <button type="button" id="importSettings" class="secondary">Import Settings</button>
+                <input type="file" id="importFile" accept=".json" style="display: none;">
+            </div>
+            
+            <div class="setting-group">
+                <button type="button" id="clearOldData" class="secondary">Clear Old Data</button>
+                <button type="button" id="resetToDefaults" class="danger">Reset to Defaults</button>
+            </div>
+            
+            <div class="warning-box">
+                <strong>Note:</strong> Clearing data will remove download history and statistics but keep your settings.
+            </div>
+        </div>
+        
+        <!-- Action Buttons -->
+        <div class="buttons">
+            <button type="button" id="saveSettings">Save Settings</button>
+            <button type="button" id="cancelChanges" class="secondary">Cancel</button>
+        </div>
+    </div>
+    
+    <!-- Toast Notification -->
+    <div id="toast" class="toast"></div>
+    
+    <script src="options.js" defer></script>
+</body>
+</html>

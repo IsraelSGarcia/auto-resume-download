@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ImportScripts Fix Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; background: #f5f5f5; }
+        .test-container { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .test-result { margin: 10px 0; padding: 10px; border-radius: 4px; }
+        .success { background: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .error { background: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .info { background: #d1ecf1; color: #0c5460; border: 1px solid #bee5eb; }
+        .code { background: #f8f9fa; padding: 10px; border-radius: 4px; font-family: monospace; margin: 10px 0; }
+        #console-output { height: 400px; overflow-y: auto; background: #1e1e1e; color: #d4d4d4; padding: 15px; border-radius: 4px; font-family: 'Courier New', monospace; }
+    </style>
+</head>
+<body>
+    <div class="test-container">
+        <h1>🔧 ImportScripts Fix Verification</h1>
+        <p>This test verifies that the globalContext redeclaration issue has been eliminated.</p>
+        
+        <div class="test-result info">
+            <strong>Test Approach:</strong> Load constants.js and helpers.js sequentially to simulate importScripts behavior
+        </div>
+        
+        <button id="run-test" onclick="runImportScriptsTest()" style="background: #007bff; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; margin: 10px 0;">
+            🚀 Run ImportScripts Test
+        </button>
+        
+        <div id="test-results"></div>
+        
+        <h3>Console Output:</h3>
+        <div id="console-output"></div>
+    </div>
+
+    <script>
+        // Capture console output
+        const consoleOutput = document.getElementById('console-output');
+        const originalLog = console.log;
+        const originalError = console.error;
+        const originalWarn = console.warn;
+        
+        function logToDiv(type, ...args) {
+            const message = args.map(arg => typeof arg === 'object' ? JSON.stringify(arg) : arg).join(' ');
+            const timestamp = new Date().toISOString().split('T')[1].split('.')[0];
+            consoleOutput.innerHTML += `<div style="color: ${type === 'error' ? '#ff6b6b' : type === 'warn' ? '#ffd93d' : '#4ecdc4'}">[${timestamp}] ${type.toUpperCase()}: ${message}</div>`;
+            consoleOutput.scrollTop = consoleOutput.scrollHeight;
+        }
+        
+        console.log = (...args) => { originalLog(...args); logToDiv('log', ...args); };
+        console.error = (...args) => { originalError(...args); logToDiv('error', ...args); };
+        console.warn = (...args) => { originalWarn(...args); logToDiv('warn', ...args); };
+
+        async function runImportScriptsTest() {
+            const resultsDiv = document.getElementById('test-results');
+            resultsDiv.innerHTML = '';
+            consoleOutput.innerHTML = '';
+            
+            console.log('🚀 Starting ImportScripts Fix Test...');
+            
+            try {
+                // Step 1: Clear any existing globals
+                console.log('Step 1: Clearing existing globals...');
+                const globalTarget = window;
+                const itemsToClean = ['DEFAULT_SETTINGS', 'STORAGE_KEYS', 'formatFileSize', 'validateSettings'];
+                itemsToClean.forEach(item => {
+                    if (globalTarget[item]) {
+                        delete globalTarget[item];
+                        console.log(`Cleared existing ${item}`);
+                    }
+                });
+                
+                // Step 2: Load constants.js (simulating first importScripts call)
+                console.log('Step 2: Loading constants.js...');
+                await loadScript('src/utils/constants.js');
+                console.log('✅ constants.js loaded successfully');
+                
+                // Verify constants are available
+                if (window.DEFAULT_SETTINGS && window.STORAGE_KEYS) {
+                    console.log('✅ Constants available globally');
+                    resultsDiv.innerHTML += '<div class="test-result success">✅ Constants loaded successfully</div>';
+                } else {
+                    throw new Error('Constants not available after loading constants.js');
+                }
+                
+                // Step 3: Load helpers.js (simulating second importScripts call)
+                console.log('Step 3: Loading helpers.js...');
+                await loadScript('src/utils/helpers.js');
+                console.log('✅ helpers.js loaded successfully - NO REDECLARATION ERROR!');
+                
+                // Verify helpers are available
+                if (typeof window.formatFileSize === 'function' && typeof window.validateSettings === 'function') {
+                    console.log('✅ Helper functions available globally');
+                    resultsDiv.innerHTML += '<div class="test-result success">✅ Helpers loaded successfully</div>';
+                } else {
+                    throw new Error('Helper functions not available after loading helpers.js');
+                }
+                
+                // Step 4: Test functionality
+                console.log('Step 4: Testing functionality...');
+                const testSize = window.formatFileSize(1048576);
+                const testSettings = window.validateSettings({ enabled: true });
+                
+                if (testSize === '1 MB' && testSettings.enabled === true) {
+                    console.log('✅ Functions working correctly');
+                    resultsDiv.innerHTML += '<div class="test-result success">✅ Functions working correctly</div>';
+                } else {
+                    throw new Error('Functions not working as expected');
+                }
+                
+                // Final success
+                resultsDiv.innerHTML += '<div class="test-result success"><strong>🎉 ALL TESTS PASSED!</strong><br>The globalContext redeclaration issue has been completely eliminated.</div>';
+                console.log('🎉 ImportScripts fix verification complete - SUCCESS!');
+                
+            } catch (error) {
+                console.error('❌ Test failed:', error.message);
+                resultsDiv.innerHTML += `<div class="test-result error">❌ Test failed: ${error.message}</div>`;
+            }
+        }
+        
+        function loadScript(src) {
+            return new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = src;
+                script.onload = resolve;
+                script.onerror = (error) => reject(new Error(`Failed to load ${src}: ${error.message}`));
+                document.head.appendChild(script);
+            });
+        }
+        
+        // Auto-run test on page load
+        window.addEventListener('load', () => {
+            console.log('Page loaded - ready to test');
+        });
+    </script>
+</body>
+</html>
